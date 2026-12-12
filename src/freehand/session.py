@@ -32,7 +32,7 @@ DEFAULT_MODELS = {providers.RESPONSES: DEFAULT_MODEL, providers.ANTHROPIC: "clau
 DEFAULT_CATALOG_URL = "https://models.dev/api.json"
 TRASHED_AT = ".trashed-at"
 # Appended to the system prompt in web and desktop sessions only, the interfaces that render Markdown images; the
-# terminal interface and headless runs keep prompt.md as the paper gives it.
+# terminal interface and headless runs omit this note.
 DISPLAY_NOTE = ("\n## Displaying images\n\n"
                 "In the web and desktop interfaces, show a local image in your reply with "
                 "`![description](path/to/image.png)`.\n"
@@ -40,9 +40,6 @@ DISPLAY_NOTE = ("\n## Displaying images\n\n"
                 "session directory,\n"
                 "or system temporary directory. Adding an image to your transcript lets you inspect it; it does not "
                 "display it in your\nreply.\n")
-# Appended to the system prompt in interactive sessions only; headless runs use prompt.md unchanged.
-INTERACTIVE_NOTE = ("\nThis is an interactive session with a person. A reply without a tool call ends your turn and is "
-                    "shown to them; their next message continues the session.\n")
 USER_SETTINGS = ("model", "reasoning_effort", "api_base", "auth", "api_key_env", "bash_timeout_s", "request_extra",
                  "shell_environment_policy", "retry_budget_s", "request_max_retries", "stream_max_retries",
                  "unbounded_connection_retries", "stream_idle_timeout_ms", "compaction", "progress_updates",
@@ -580,7 +577,7 @@ def create(cwd: Path | None, *, interactive: bool, overrides: dict[str, Any] | N
         cwd.mkdir(parents=True)
     prompt = PROMPT.read_text(encoding="utf-8")
     prompt += DISPLAY_NOTE if web else ""
-    (d / "prompt.md").write_text(prompt + (INTERACTIVE_NOTE if interactive else ""), encoding="utf-8")
+    (d / "prompt.md").write_text(prompt, encoding="utf-8")
     config = new_config(cwd, interactive=interactive, overrides=overrides)
     # Decided once, when the session starts: a folder the person has not said they trust keeps its AGENTS.md and
     # project skills out of the context, wherever the session was started from.

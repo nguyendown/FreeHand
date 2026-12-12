@@ -14,7 +14,7 @@ from prompt_toolkit.key_binding import KeyPress
 from prompt_toolkit.keys import Keys
 from rich.console import Console
 
-from fakes import FakeResponses, call, developer_texts, load_runtime, make_session, say, transcript
+from fakes import FakeResponses, call, developer_texts, expected_prompt, load_runtime, make_session, say, transcript
 from repl_driver import Driver, wait_until
 from freehand import cli, session, ui
 from freehand.runtime import agent as runtime, progress
@@ -171,13 +171,12 @@ def test_interactive_session_layout_and_user_settings(tmp_path):
     cfg = json.loads((d / "config.json").read_text())
     assert cfg["workdir"] == str(tmp_path) and cfg["model"] == "gpt-6.1-sol" and cfg["reasoning_effort"] == "medium"
     assert cfg["max_turns"] is None and cfg["reasoning_summary"] == "auto"
-    # The terminal interface and headless runs get the paper's prompt; only web and desktop sessions, which render
+    # The terminal interface and headless runs get the base prompt; only web and desktop sessions, which render
     # Markdown images, are told how to show one.
     assert "## Displaying images" not in session.PROMPT.read_text()
-    assert (d / "prompt.md").read_text() == session.PROMPT.read_text() + session.INTERACTIVE_NOTE
+    assert (d / "prompt.md").read_text() == session.PROMPT.read_text()
     web = session.create(tmp_path, interactive=True, web=True)
-    assert (web / "prompt.md").read_text() == (session.PROMPT.read_text() + session.DISPLAY_NOTE
-                                               + session.INTERACTIVE_NOTE)
+    assert (web / "prompt.md").read_text() == session.PROMPT.read_text() + session.DISPLAY_NOTE
     headless = session.create(tmp_path, interactive=False)
     assert (headless / "prompt.md").read_text() == session.PROMPT.read_text()
     assert "max_turns" not in json.loads((headless / "config.json").read_text())
@@ -289,7 +288,7 @@ def test_repl_sends_a_message_with_context_runs_a_command_and_quits(tmp_path):
     sent = srv.requests[0]
     first = sent["input"][0]["content"][0]["text"]
     assert first.startswith("<context>\n<environment>") and first.endswith("</context>\n\nhello there")
-    assert sent["instructions"].endswith(session.INTERACTIVE_NOTE + progress.PROMPT)    # progress updates: on
+    assert sent["instructions"] == expected_prompt(d) + progress.PROMPT    # progress updates: on
     assert sent["reasoning"]["summary"] == "auto"
     assert "Hello from the model." in drv.out and "Session saved" in drv.out
 

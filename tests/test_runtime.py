@@ -127,11 +127,11 @@ def test_prompt_names_the_real_transcript_path(tmp_path):
         srv.close()
     sent = srv.requests[0]["instructions"]
     assert "{transcript_path}" not in sent and "{image_part}" not in sent
-    assert f"Your editable context is stored in {h / 'transcript.json'}." in sent
-    assert (f"so you can stay more focused and do better work. To view an image, add it as an input_image part to "
+    assert f"Your conversation history is saved to {h / 'transcript.json'} after each turn." in sent
+    assert ("To view an image, add it as an input_image part to "
             f"{h / 'transcript.json'}; you will see it on the next turn.") in sent
-    assert "Tool: bash." in sent and "finish" not in sent
-    assert "When the task is done, reply without calling a tool" in sent
+    assert sent.startswith("Choose your own approach") and "finish" not in sent
+    assert "You can edit that file; valid edits take effect on the next model call." in sent
     assert [t["name"] for t in srv.requests[0]["tools"]] == ["bash"]
     assert "setsid" not in json.dumps(srv.requests[0]["tools"])     # not on macOS; nohup is everywhere
 
