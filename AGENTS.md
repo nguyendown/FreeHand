@@ -58,3 +58,8 @@ When changing `desktop/`, run `python3 ../.github/scripts/npm_audit.py`, `npm ru
 - Commit only your own changes; leave unrelated or pre-existing changes untouched unless explicitly asked to
   include them.
 - Do not push or tag unless asked.
+
+## Personal fork
+
+The `barehand` branch tracks upstream release tags from `origin`.
+Keep the patch stack small: one commit per customization, including its tests.
