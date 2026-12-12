@@ -83,7 +83,7 @@ class FreehandAgent(BaseAgent):
         # Benchmark runs keep a fixed transport: one JSON response, no prompt_cache_key, and the key from the
         # environment (or none behind a proxy).
         cfg.update(stream=False, prompt_cache_key=False, auth="api_key")
-        # ...and flat prices, so the cost in the model's status line matches the benchmark records.
+        # ...and flat prices, so costs are comparable between runs.
         cfg.update(pricing_per_token={"input": 1e-5, "cached_input": 1e-6, "output": 5e-5})
         if self.model_name:
             cfg["model"] = self.model_name.split("/", 1)[-1]

@@ -18,7 +18,7 @@ The adapter fixes a few settings so that runs are comparable with each other:
 
 - one JSON response per request (no streaming) and no `prompt_cache_key`;
 - the API key from the environment (`auth=api_key`), never a ChatGPT sign-in;
-- flat prices for the cost in the model's status line ($10 / $1 / $50 per million input / cached input / output
+- flat prices for cost accounting ($10 / $1 / $50 per million input / cached input / output
   tokens), whatever the built-in price table says.
 
 A benchmark session has no context window recorded, so the status line shows the context size without `/ <window>`.

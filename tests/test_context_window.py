@@ -18,19 +18,21 @@ def test_the_model_sees_the_window_in_its_status_line(tmp_path):
         assert load_runtime(h).Agent(h).run() == 0
     finally:
         srv.close()
-    status = [t for t in developer_texts(transcript(h)) if "[harness] turn 1" in t][0]
-    assert "context 1,000 / 500,000 tokens" in status
+    status = developer_texts(transcript(h))[0]
+    assert status == "[harness] context 1,000 / 500,000 tokens"
+    assert developer_texts(srv.requests[1]["input"]) == [status]
 
 
-def test_benchmark_sessions_without_a_window_keep_the_old_status_line(tmp_path):
+def test_benchmark_sessions_without_a_window_show_only_the_token_count(tmp_path):
     srv = FakeResponses([[call("bash", 1, command="true")], [say("ok")]])
     try:
         h = make_session(tmp_path, srv.url)
         assert load_runtime(h).Agent(h).run() == 0
     finally:
         srv.close()
-    status = [t for t in developer_texts(transcript(h)) if "[harness] turn 1" in t][0]
-    assert "context 1,000 tokens |" in status
+    status = developer_texts(transcript(h))[0]
+    assert status == "[harness] context 1,000 tokens"
+    assert developer_texts(srv.requests[1]["input"]) == [status]
 
 
 def test_new_sessions_take_the_window_from_the_cache_then_the_table(tmp_path, monkeypatch):

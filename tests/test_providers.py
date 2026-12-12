@@ -48,7 +48,7 @@ def test_anthropic_loop_sends_the_documented_request_and_keeps_thinking_verbatim
     assert assistant["content"][1]["type"] == "tool_use" and assistant["content"][1]["input"] == {"command": "echo hi"}
     result = second[2]["content"][0]
     assert result["type"] == "tool_result" and result["tool_use_id"] == "toolu_bash_1" and "hi" in result["content"]
-    assert second[3]["role"] == "system" and second[3]["content"].startswith("[harness] turn 1")   # Opus 5.5 takes it
+    assert second[3] == {"role": "system", "content": "[harness] context 1,000 tokens"}  # Opus 5.5 takes it
     # a prompt-cache breakpoint where the first request ended; the transcript itself stays unmarked
     assert second[0]["content"][-1]["cache_control"] == {"type": "ephemeral"}
     assert "cache_control" not in json.dumps(transcript(h))
@@ -346,6 +346,7 @@ def test_chat_loop_streams_tool_calls_and_keeps_reasoning_out_of_requests(tmp_pa
     assert assistant["role"] == "assistant" and assistant["content"] == "Checking." and "reasoning_content" not in assistant
     assert json.loads(assistant["tool_calls"][0]["function"]["arguments"]) == {"command": "echo hi"}
     assert second[3]["role"] == "tool" and second[3]["tool_call_id"] == assistant["tool_calls"][0]["id"] and "hi" in second[3]["content"]
+    assert second[4] == {"role": "user", "content": "[harness] context 1,000 tokens"}
     stored = [i for i in transcript(h) if i.get("role") == "assistant"][0]
     assert stored["reasoning_content"] == "let me look"           # kept in the transcript, not sent back by default
     m = meta(h)
