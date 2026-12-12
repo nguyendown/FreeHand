@@ -23,7 +23,6 @@ from __future__ import annotations
 import base64
 import contextlib
 import errno
-import getpass
 import hashlib
 import http.client
 import json
@@ -270,46 +269,25 @@ DEFAULT_CONFIG: dict[str, Any] = {
     },
 }
 
-def tool_specs(user: str = "root") -> list[dict[str, Any]]:
-    """The one tool, bash. Its description names the account commands run as (root in most task containers)."""
-    specs = _tool_specs(user)
-    params = specs[0]["parameters"]
-    params["properties"]["description"] = {
-        "type": "string",
-        "description": (
-            "Required: a clear, concise description of what this command does, in active voice and in the "
-            "person's language. Never use words like 'complex' or 'risk'; just describe what it does. "
-            "Use plain words, not internal reasoning. Do not echo the command's text, flags or file paths: "
-            "the person often reads this description without seeing the command. "
-            "For simple commands (git, npm, standard CLI tools), keep it brief (about 5–10 English words, "
-            "or similarly concise in the person's language): "
-            "ls → 'List files in current directory'; git status → 'Show working tree status'; "
-            "npm install → 'Install package dependencies'. "
-            "For commands harder to parse at a glance (pipes, obscure flags, etc.), add enough context to "
-            "clarify what they do: find . -name '*.tmp' -delete → 'Find and delete temporary files recursively'; "
-            "git reset --hard origin/main → 'Discard all local changes and match remote main'; "
-            "curl -s url | jq '.data[]' → 'Fetch JSON from URL and extract data array elements'."
-        ),
-    }
-    params["required"].append("description")
-    return specs
-
-
-def _tool_specs(user: str) -> list[dict[str, Any]]:
+def tool_specs() -> list[dict[str, Any]]:
+    """Return a fresh schema for the Bash tool."""
     return [
     {
         "type": "function",
         "name": "bash",
         "description": (
-            f"Run a bash command (bash -lc) as {user} in the workdir from config.json. Returns combined stdout+stderr and the "
-            "exit code; the process group is killed after timeout_s seconds (default from config.json). For a job that "
-            "should keep running, start it detached and log to a file: nohup CMD > LOG 2>&1 &  then read LOG later."
+            "Run Bash (bash -lc) in the workdir. Returns combined stdout/stderr and the exit code. "
+            "On timeout, kills the process group. For a job that should keep running, use "
+            "nohup CMD > LOG 2>&1 & and read LOG later."
         ),
         "parameters": {
             "type": "object",
             "properties": {
                 "command": {"type": "string"},
-                "timeout_s": {"type": "integer", "description": "seconds before the command is killed"},
+                "timeout_s": {
+                    "type": "integer",
+                    "description": f"Timeout in seconds; defaults to {DEFAULT_CONFIG['bash_timeout_s']}",
+                },
             },
             "required": ["command"],
             "additionalProperties": False,
@@ -318,7 +296,7 @@ def _tool_specs(user: str) -> list[dict[str, Any]]:
     ]
 
 
-TOOLS: list[dict[str, Any]] = tool_specs("root")
+TOOLS: list[dict[str, Any]] = tool_specs()
 
 
 # ----------------------------------------------------------------------------------------------------------------- #
@@ -753,15 +731,11 @@ class Agent:
         self.post_bash_hook: Callable[[str, int, float], Any] | None = None
         self.log_to_stderr = True
         self.login_hint = "`freehand login`"          # how the person signs in again where they are (ui: /login)
-        try:
-            self.user = getpass.getuser()
-        except Exception:  # noqa: BLE001
-            self.user = "the current user"
         self.provider: Any = _providers.get(None)
 
     @property
     def tools(self) -> list[dict[str, Any]]:
-        return tool_specs(self.user)
+        return tool_specs()
 
     # ---- files -------------------------------------------------------------------------------------------------- #
     def log(self, msg: str) -> None:

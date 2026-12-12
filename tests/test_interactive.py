@@ -155,12 +155,12 @@ def test_reasoning_items_rejected_after_a_model_switch_are_dropped(tmp_path):
     assert len(requests) == 2 and not any(i.get("type") == "reasoning" for i in transcript(h))
 
 
-def test_bash_tool_names_the_real_account(tmp_path):
+def test_bash_tool_omits_the_real_account(tmp_path):
     mod = load_runtime(tmp_path / "s")
-    assert "as root in the workdir" in mod.TOOLS[0]["description"]
+    assert "as root in the workdir" not in mod.TOOLS[0]["description"]
     agent = mod.Agent(tmp_path / "s")
     import getpass
-    assert f"as {getpass.getuser()} in the workdir" in agent.tools[0]["description"]
+    assert f"as {getpass.getuser()} in the workdir" not in agent.tools[0]["description"]
 
 
 # ---- sessions --------------------------------------------------------------------------------------------------------- #

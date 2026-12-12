@@ -1,4 +1,4 @@
-"""Descriptions are always required on the existing call, independently of optional progress updates."""
+"""Descriptions are omitted from the Bash schema, independently of optional progress updates."""
 from __future__ import annotations
 
 import pytest
@@ -7,21 +7,20 @@ from fake_providers import FakeAnthropic, FakeChat, text, tool_use
 from fakes import FakeResponses, call, say
 from test_progress_updates import agent
 from freehand.control import doing
-from freehand.runtime.agent import tool_specs
+from freehand.runtime.agent import DEFAULT_CONFIG, tool_specs
 
 
-def test_tool_protocol_always_requires_description_and_returns_fresh_specs():
-    specs = tool_specs("someone")
+def test_tool_protocol_requires_only_command_and_returns_fresh_specs():
+    specs = tool_specs()
     params = specs[0]["parameters"]
-    assert set(params["properties"]) == {"command", "timeout_s", "description"}
-    assert params["required"] == ["command", "description"]
-    description = params["properties"]["description"]
-    assert description["type"] == "string"
-    for guidance in ("active voice", "person's language", "Do not echo", "5–10", "pipes", "Discard all local changes"):
-        assert guidance in description["description"]
-    params["properties"].pop("description")
-    params["required"].remove("description")
-    assert tool_specs("someone")[0]["parameters"]["required"] == ["command", "description"]
+    assert set(params["properties"]) == {"command", "timeout_s"}
+    assert params["required"] == ["command"]
+    assert params["additionalProperties"] is False
+    assert f"defaults to {DEFAULT_CONFIG['bash_timeout_s']}" in params["properties"]["timeout_s"]["description"]
+    params["properties"].pop("command")
+    params["required"].remove("command")
+    fresh = tool_specs()[0]["parameters"]
+    assert "command" in fresh["properties"] and fresh["required"] == ["command"]
 
 
 @pytest.mark.parametrize("provider", ["openai-responses", "openai-chat", "anthropic"])
@@ -40,15 +39,15 @@ def test_descriptions_survive_all_providers_and_progress_toggle_without_extra_re
         assert len(srv.requests) == 2
         a.cfg["progress_updates"] = not enabled
         a.load_prompt()
-        assert a.tools == tool_specs(a.user)
+        assert a.tools == tool_specs()
         assert a.submit("check again") == ("replied", "Done")
         assert len(srv.requests) == 4
         for request in srv.requests:
             tool = request["tools"][0]
             tool = tool.get("function", tool)
             schema = tool.get("parameters", tool.get("input_schema"))
-            assert schema["required"] == ["command", "description"]
-            assert schema["properties"]["description"]["type"] == "string"
+            assert schema["required"] == ["command"]
+            assert "description" not in schema["properties"]
         assert next(d for k, d in seen if k == "tool_start")["args"] == args
         assert "actual-output" in next(d for k, d in seen if k == "tool_end")["result"]
     finally:
